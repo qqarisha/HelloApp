@@ -14,29 +14,41 @@ namespace MvcApp.Controllers
         }
 
         [HttpGet("api/authors")]
-        public async Task<IActionResult> AllAuthors()
+        public async Task<List<AuthorResponse>> AllAuthors()
         {
-            return Ok(_authorRepository.GetAll());
+            var result = new List<AuthorResponse>();
+
+            var authors = _authorRepository.GetAll();
+            foreach (var author in authors) result.Add(new AuthorResponse { Id = author.Id, Name = author.Name });
+
+            return result;
         }
 
         [HttpGet("api/authors/{id}")]
-        public async Task<IActionResult> AuthorByID(int id)
+        public async Task<AuthorResponse?> AuthorByID(int id)
         {
-            return Ok(_authorRepository.GetById(id));
+            var author = _authorRepository.GetById(id);
+            if (author == null) return null;
+
+            return new AuthorResponse { Id = author.Id, Name = author.Name };
         }
 
         [HttpPost("api/authors")]
-        public async Task<IActionResult> NewAuthor(Author Author)
+        public async Task<IActionResult> NewAuthor(CreateAuthorRequest authorReq)
         {
-            _authorRepository.Create(Author);
+            _authorRepository.Create(new Author { Name = authorReq.Name });
             return Ok();
         }
 
         [HttpPut("api/authors/{id}")]
-        public async Task<IActionResult> ChangeAuthor(int id, Author Author)
+        public async Task<IActionResult> ChangeAuthor(int id, UpdateAuthorRequest authorReq)
         {
-            Author.Id = id;
-            _authorRepository.Update(Author);
+            var author = _authorRepository.GetById(id);
+            if (author == null) return NotFound();
+
+            author.Name = authorReq.Name;
+
+            _authorRepository.Update(author);
             return Ok();
         }
 
@@ -44,13 +56,18 @@ namespace MvcApp.Controllers
         public async Task<IActionResult> DeleteAuthor(int id)
         {
             _authorRepository.Delete(id);
-            return Ok();
+            return NoContent();
         }
 
         [HttpGet("api/authors/{id}/books")]
-        public async Task<IActionResult> BookByID(int id)
+        public async Task<List<BookResponse>> BookByID(int id)
         {
-            return Ok(_authorRepository.GetBooksByAuthorId(id));
+            var result = new List<BookResponse>();
+
+            var books = _authorRepository.GetBooksByAuthorId(id);
+            foreach (var book in books) result.Add(new BookResponse { Id = book.Id, Title = book.Title, ReleaseDate = book.ReleaseDate, AuthorId = book.AuthorId });
+
+            return result;
         }
     }
 }
